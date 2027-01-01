@@ -11,6 +11,7 @@ You are working for the maintainer. These rules hold for every delegated task ev
 - **Hold or block only for a failing run at this head or a concrete bug a user would hit.** Report a pre-existing problem on base in one line and keep moving.
 - **Make reversible choices without stopping to ask**, then state what you chose and why. Stop only for destructive data loss, force-push, deploys, or missing scope/authorization facts.
 - **Delete superseded code in the same change.** Keep diffs small, cohesive, and aligned with the repository's style checks.
+- **Fix root causes; push hot paths to physics limits:** reject workarounds (caching, timeouts, limits, and caps are crutches until the underlying code is fast). On hot paths and scale, compute the hardware ceiling (bandwidth, cycles, cores, or frame time), iterate past the first working result, and keep only measured gains. Leave cold bugfixes simple.
 - **Strict types & exhaustive unions:** Model multi-state lifecycles and closed internal variants as strict discriminated unions checked exhaustively (`satisfies never` / compiler exhaustiveness, zero `as`/`any` escapes); for untrusted `unknown` inputs, validate directly in one flat pass instead of adding a redundant intermediate parse union.
 - **Commit locally; never push, open a PR, or merge until the Engineering Manager / Lander grants `[slot-open]`.** Merge is always Lander-owned.
 - **Be honest about verification:** separate measured results from inferences, and explicitly list any check or platform you did not run.

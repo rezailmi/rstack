@@ -2,11 +2,13 @@
 
 Use for sustained, measurable speed, memory, payload, or CI improvements across one or more PR waves. **Research** grounds the baseline and GO/NO-GO spike, **Perf Demon** (`--role perf-demon`) executes disjoint optimization slices, and **Lander** (`--role lander`) owns the serialized merge gate.
 
-## 1. Ground the Baseline Before Writing Code (`Research`)
+## 1. Compute the Physics Limit & Ground the Baseline (`Research`)
 
-1. **Measure live bottlenecks first:** collect real CI step timings, live RPC/IPC call counts, subprocess traces (e.g. `GIT_TRACE2_EVENT`), payload sizes, or real hardware memory (`phys_footprint` on macOS, not RSS alone).
-2. **Cross-family synthesis on genuine architectural forks:** when choosing a multi-PR wave direction (e.g. whether to rewrite a subsystem or split modules), get independent critiques from two model families grounded in live repo measurements, then cut speculative rewrites and low-leverage ideas outright.
-3. **Prioritize cross-boundary eliminations over isolated micro-tuning:** removing `N+1` round-trips, redundant subprocesses, eager directory/hash walks, or giant serialized payloads beats micro-optimizing a loop that accounts for 1% of wall time.
+1. **Compute the hardware ceiling first:** before writing code on any hot path or scale bottleneck, estimate the physical limit in bandwidth, cycles, cores, syscalls, or frame time (e.g. `16.7 ms` at 60fps / `8.3 ms` at 120fps, NVMe read bandwidth, core count). Never accept the first working speedup; iterate until near the hardware limit and keep only measured gains. Leave cold bugfixes simple.
+2. **Reject crutches until the code is fast:** treat caching, timeouts, limits, and caps as crutches. Fix the underlying algorithm, data layout, allocation storm, or redundant I/O before reaching for a cache or cap.
+3. **Measure live bottlenecks first:** collect real CI step timings, live RPC/IPC call counts, subprocess traces (e.g. `GIT_TRACE2_EVENT`), payload sizes, or real hardware memory (`phys_footprint` on macOS, not RSS alone).
+4. **Cross-family synthesis on genuine architectural forks:** when choosing a multi-PR wave direction (e.g. whether to rewrite a subsystem or split modules), get independent critiques from two model families grounded in live repo measurements, then cut speculative rewrites and low-leverage ideas outright.
+5. **Prioritize cross-boundary eliminations over isolated micro-tuning:** removing `N+1` round-trips, redundant subprocesses, eager directory/hash walks, or giant serialized payloads beats micro-optimizing a loop that accounts for 1% of wall time.
 
 ## 2. Build and Freeze the Speedometer First
 
