@@ -1,0 +1,36 @@
+{
+  "name": "rstack",
+  "version": "1.5.0",
+  "description": "Portable two-wing Researcher + Engineering Manager orchestration stack: Backlog/Research/Formalizer, Executor/Perf Demon/Lander, ABBA hillclimbs, Shift-Left checks, blinded cross-family review, and single-writer merges.",
+  "author": {
+    "name": "Reza Ilmi"
+  },
+  "repository": "https://github.com/rezailmi/rstack",
+  "keywords": [
+    "rstack",
+    "orchestration",
+    "hillclimb",
+    "abba",
+    "codex",
+    "shift-left"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "rstack",
+    "shortDescription": "Empirical engineering, role-enforced agent swarming, and Shift-Left shipping.",
+    "longDescription": "Project-agnostic engineering and orchestration stack covering read-only empirical intake, direction-only CLI swarming, Shift-Left pre-push gates, blinded cross-family review, ABBA performance hillclimbs, and fail-closed single-writer merges.",
+    "developerName": "Reza Ilmi",
+    "category": "Coding",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/rezailmi/rstack",
+    "defaultPrompt": [
+      "Run an empirical ABBA hillclimb on the hottest path",
+      "Swarm isolated builders on disjoint slices and ship verified PRs",
+      "Run a blinded cross-family review on this branch before merge"
+    ]
+  }
+}

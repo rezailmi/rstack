@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rstack",
+  "version": "1.5.0",
+  "description": "Portable two-wing Researcher + Engineering Manager orchestration stack: Backlog/Research/Formalizer, Executor/Perf Demon/Lander, ABBA hillclimbs, Shift-Left checks, blinded cross-family review, and single-writer merges.",
+  "author": {
+    "name": "Reza Ilmi"
+  },
+  "repository": "https://github.com/rezailmi/rstack",
+  "license": "MIT",
+  "keywords": [
+    "rstack",
+    "orchestration",
+    "hillclimb",
+    "abba",
+    "codex",
+    "shift-left"
+  ]
+}
