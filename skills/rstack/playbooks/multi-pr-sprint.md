@@ -6,24 +6,16 @@ Use when running a sustained multi-PR sprint, parallel wave, or continuous auton
 
 Every persistent responsibility splits cleanly across two wings under the Maintainer (who approves design and product decisions). All six specialist roles spawn ephemeral agent workers on demand and tear them down when done.
 
-### Researcher Wing (Strategy & Priorities; Strictly Read-Only)
-Never mutates files, pushes branches, or writes to `main`. Enforced mechanically by `spawn-codex.sh --role backlog|research|formalizer` (`READ_ONLY=1`).
+### Researcher Wing (Strictly Read-Only; `READ_ONLY=1` in `spawn-codex.sh`)
+1. **Backlog (`--role backlog`):** Triages issues against live `origin/main`, closes stale tickets with proof, and enforces the claim-first + file-overlap gate for humans and agents.
+2. **Research (`--role research`):** Runs empirical probes and GO/NO-GO gates (`BUILD`, `SPIKE`, `REFRAME`, `REJECT`).
+3. **Formalizer (`--role formalizer`):** Turns approved asks into checkable specs, deletions, and disjoint `< 400`-line slices.
 
-1. **Backlog (`--role backlog`):** Triages issues against live `origin/main`, closes already-solved or stale tickets with proof, and enforces the **claim-first gate** for both human collaborators and agent builders (verifying issue claim/assignment plus open PR file overlap before work starts).
-2. **Research (`--role research`):** Runs empirical probes, unfamiliar-code explanations, evals, and GO/NO-GO gatekeeping (`BUILD`, `SPIKE`, `REFRAME`, or `REJECT`) grounded in live code, metrics, and the repo's `design-principles` / `project-goals`.
-3. **Formalizer (`--role formalizer`):** Converts approved asks and design decisions into checkable requirements: exact acceptance bar, invariants, non-goals, proof command, deletions to make, and disjoint `< 400`-line slices ready for Engineering Manager intake.
-
-### Human Collaborators (Claim First)
-- Discuss scope, strategy, and triage with **Researcher** (Chat / Backlog).
-- **Claim an issue before writing code** so Backlog keeps human and agent file ownership disjoint.
-- Submit **PRs** to **Engineering Manager** for blinded review and **Lander** integration.
-
-### Engineering Manager Wing (Builds, PR Reviews & Landings)
-Takes formalized, claimed slices from the Researcher wing and ships them through three specialized lanes:
-
-1. **Executor (`--role executor`):** Everything except performance (bugs, features, refactors, UI, tests, CI fixes). Runs isolated CLI worker swarms with Shift-Left pre-push checks (`ship-pr.md`). Never pushes to `main` or merges.
-2. **Perf Demon (`--role perf-demon`):** All things performance (latency, memory, payload, CI speed). Auto-enables `--perf` ABBA / `hyperfine` harnesses, `outputDigest` parity, `errors == 0`, work counters, and real-hardware stop gates (`empirical-hillclimb.md`). Never pushes to `main` or merges.
-3. **Lander (`--role lander`):** **The ONLY writer to `main`.** Serialized through `RSTACK_LANDER_SLOTS=1`. Owns the fail-closed merge queue (single-PR or batched 2-3 PR speculative testing with bisect fallback), exact-SHA verification, post-merge `main` fast-forward, and red-`main` freeze + `O(log N)` bisect.
+### Engineering Manager Wing (Isolated Worktrees)
+1. **Executor (`--role executor`):** Non-perf work (bugs, features, refactors, UI, CI fixes) with Shift-Left checks (`ship-pr.md`). Never merges.
+2. **Perf Demon (`--role perf-demon`):** Performance/memory/CI hillclimbs with ABBA/`hyperfine`, `outputDigest` parity, work counters, and stop gates (`empirical-hillclimb.md`). Never merges.
+3. **PR Pusher (`pr-pusher`, optional split off Lander):** Owns the single pre-push gate, PR open/update, `<= 4` open-PR cap, automated/bot review tracking, and triggering ONE exact-HEAD proof after reviews pass. Never writes or merges to `main`.
+4. **Lander (`--role lander`, `RSTACK_LANDER_SLOTS=1`):** **The ONLY writer to `main`.** Pure serialized merge queue (single-PR or 2-3 PR batched staging with bisect fallback), post-merge `main` fast-forward, worktree pruning, and red-`main` `O(log N)` bisect.
 
 ## 2. Priority Stack (Top to Bottom Unless Maintainer Reorders)
 
@@ -37,9 +29,10 @@ Takes formalized, claimed slices from the Researcher wing and ships them through
 
 - **Builders (`executor` / `perf-demon`):** Ephemeral CLI workers in isolated git worktrees via [../scripts/spawn-codex.sh](../scripts/spawn-codex.sh) (`--backend auto` with Codex -> Claude quota fallback), zero file overlap, `< 400-500` product lines per slice. Pre-code dependent slices locally and queue on `[ready-to-push]`.
 - **Researcher wing & blinded cross-family review:** Read-only subagents or `spawn-codex.sh --role backlog|research|formalizer` (opposite model family for PR review, with builder identity stripped). Never start native `/swarm` unprompted; use `/swarm` only when the user explicitly invokes it.
-- **Batched Lander queue (when CI capacity is tight):** Rather than pushing 2-3 PRs simultaneously and thrashing shared CI runners, either serialize pushes or let Lander combine up to 3 already-reviewed, disjoint PRs onto a staging commit (or GitHub Merge Queue), run CI once on the exact combined tree, land all if green, or bisect and kick back only the failing PR.
-- **Continuous CI / system diagnosis (optional `looper` skill):** Steer `cicd-looper` and `system-looper` via `orders.md` and read only their 1-line `LANDED` / `BROKEN` / `ASK` / `QUIET` closeout.
-- **Queued local scheduling & caps:** `spawn-codex.sh` queues jobs by resource class (`RSTACK_BUILDER_SLOTS=3`, `RSTACK_RUST_SLOTS=1`, `RSTACK_READONLY_SLOTS=4`, `RSTACK_LANDER_SLOTS=1`, `RSTACK_MIN_FREE_MIB=3072`, or delegate to a host scheduler via `RSTACK_SCHEDULER_CMD`). Hold open ready PRs at `<= 4` (`<= 2` heavy/compiled) with zero overlapping files. Effort: `low` (`< 25` lines/docs), `medium` (focused bugs/CI/review), `high` (coordinator/concurrency/stateful/architecture/perf).
+- **Single-pass checks & push-before-proof:** builders run targeted bounded tests + changed-file lint; auditors inspect diffs without rerunning passing tests; `pr-pusher` runs the single pre-push gate and waits for automated reviews to pass before requesting ONE exact-HEAD real-app receipt; **Lander** merges cleanly without blocking on upstream pushes/reviews.
+- **Batched Lander queue (when CI capacity is tight):** combine up to 3 reviewed, disjoint PRs on a staging commit (or GitHub Merge Queue), run CI once, land all if green, or bisect only the failing PR.
+- **Continuous CI / system diagnosis (optional `looper`):** steer `cicd-looper`/`system-looper` via `orders.md` and read only their 1-line `LANDED`/`BROKEN`/`ASK`/`QUIET` closeout.
+- **Queued local scheduling & RAM caps:** `spawn-codex.sh` queues by resource class (`RSTACK_BUILDER_SLOTS=3`, `RSTACK_RUST_SLOTS=1`, `RSTACK_READONLY_SLOTS=4`, `RSTACK_LANDER_SLOTS=1`, `RSTACK_MIN_FREE_MIB=3072`, or `RSTACK_SCHEDULER_CMD`). Never overlap compiled builds (`rustc`) with heavy real-app/Electron proofs inside a constrained cgroup; hold open ready PRs at `<= 4` (`<= 2` heavy/compiled). Effort: `low` (`< 25` lines/docs), `medium` (focused bugs/CI/review), `high` (coordinator/concurrency/stateful/perf).
 
 ## 4. Cold-Start Bootstrap
 

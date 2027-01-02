@@ -35,7 +35,7 @@ Maintainer (approves design & decisions)
 - **Hard separation:** Researcher wing roles (`--role backlog|research|formalizer`) are mechanically forced read-only in [scripts/spawn-codex.sh](./scripts/spawn-codex.sh). Engineering Manager builders (`--role executor|perf-demon`) never merge or push to `main`. **Lander** (`--role lander`, `RSTACK_LANDER_SLOTS=1`) is the sole serialized writer to `main`.
 - **Claim-first boundary:** Both human collaborators and ephemeral builders claim an issue through `Backlog` (checking assignment, live `origin/main` staleness, and open PR file overlap) before mutating code.
 - **Decide once, codify forever:** When a repo lacks `design-principles`, `project-goals`, or `empirical-research` guidance, interview the maintainer once to create short one-page files. Whenever a new product or architecture fork is resolved, record the rule in those files so agents do not ask again.
-- **Anti-ceremony brake:** Never spawn the full org chart for a bounded fix. Scale roles strictly to the shape of the work below.
+- **Anti-ceremony brake:** The bar stated for the task is the whole bar; never spawn the full org chart or extra ceremony for a bounded fix.
 
 ## Non-Negotiables
 
@@ -43,12 +43,11 @@ Maintainer (approves design & decisions)
 - **Starting any subagent or CLI worker:** ensure it reads [worker.md](./worker.md) and the repo `AGENTS.md` first. Launch CLI workers through [scripts/spawn-codex.sh](./scripts/spawn-codex.sh) with `--role <backlog|research|formalizer|executor|perf-demon|lander>`, which enforces read-only sandboxes, worktree isolation, single-writer `lander` locking, and the Shift-Left gate automatically.
 - **Direction, not prescription:** state the problem, target metric, owned paths, hard constraints, and verification bar. Never dictate step-by-step code recipes.
 - **Delete before adding:** whenever evaluating or proposing new modules, layers, UI controls, or rewrites, first check what existing code, deps, prose rules, or paths can be deleted or consolidated instead, and delete superseded paths in the same PR.
-- **Root causes over crutches:** do the hard, right thing and fix root causes instead of adding workarounds. Treat caching, timeouts, limits, and caps as crutches until the underlying code is fast.
-- **Push hot paths to physics limits; leave cold bugfixes simple:** on hot paths and scale, never accept the first working result. Compute the hardware limit (bandwidth, cycles, cores, or frame time), iterate until near it, and keep only measured gains. Leave cold bugfixes simple.
-- **Fast local, heavy CI, modern tools:** run only changed-scoped fast checks locally (changed-file lint/typecheck, nearest tests, changed-crate/package checks) and leave full workspace, integration, and E2E suites to CI. Default to modern agent-speed tools (`oxlint`/`oxfmt`, `tsgo`/`bun`, `uv`, `vite`/`rolldown`, `cargo nextest` + `sccache`, `hyperfine`) over slower legacy equivalents. Queue local parallel work through `spawn-codex.sh`'s FIFO slot scheduler (or a host scheduler via `RSTACK_SCHEDULER_CMD`) instead of saturating the machine.
-- **Anti-ceremony brake:** the bar stated for the task is the whole bar.
+- **Root causes over crutches:** fix algorithms, data layout, and redundant I/O first; treat caching, timeouts, and caps as crutches until the underlying code is fast.
+- **Push hot paths to physics limits; leave cold bugfixes simple:** on real hot paths, compute the hardware ceiling (bandwidth, cycles, cores, or frame time), iterate past the first working speedup, and keep only measured gains.
+- **Single-pass local checks, heavy CI, modern tools:** builders run targeted bounded tests + changed-file lint/format; auditors inspect diffs without rerunning passing tests; the push gate runs the repo's changed-file check once right before push; full workspace and E2E suites run in CI. Default to modern agent-speed tools (`oxlint`/`oxfmt`, `tsgo`/`bun`, `uv`, `vite`/`rolldown`, `cargo nextest` + `sccache`, `hyperfine`) and queue parallel work via `spawn-codex.sh` (`RSTACK_SCHEDULER_CMD`).
 - **Prove every number:** never claim a speedup or regression from code reading or one noisy run. Verify `outputDigest`, `errors == 0`, work counters, and interleaved ABBA (or `hyperfine`) runs before shipping.
-- **Blinded independent review, no self-review:** builders never sign off on their own PRs; cross-family reviewers receive the spec, diff, and verification evidence without builder/model identity, and block only on live repros or concrete broken invariants (2-round cap).
+- **Blinded independent review, no self-review:** builders never sign off on their own PRs; cross-family reviewers receive only the spec, exact-SHA diff, and verification output (builder/model identity stripped), inspect without rerunning passing tests, and block only on live repros or concrete broken invariants (2-round cap). Run real-app receipts once on the exact pushed HEAD strictly after automated reviews pass.
 - **Falsifiable recommendations & execution candor:** on every non-trivial fork, scope choice, or readiness call, lead with the decision, state the strongest concrete case against it, call out what can be deleted or simplified instead, and explicitly name what was not verified (`measured` vs `inferred`). State plainly when a suggested edit was not applied or verified.
 
 ## Pick the Smallest Pattern That Fits
@@ -77,10 +76,10 @@ Shape of the work?
 - **Always pause for irreversible actions:** design/product approvals, force-push to shared branches, deploys/releases, destructive data deletion, or external messages.
 - **Candor over agreement:** push back when an idea does not earn its place, grounded in code, types, or measurements.
 - **Swarm & model routing:**
-  - **Code builders (`executor`, `perf-demon`):** CLI workers in isolated worktrees via [scripts/spawn-codex.sh](./scripts/spawn-codex.sh) (`--backend auto` runs Codex CLI and automatically falls back to Claude CLI on quota/rate limits; override defaults via `RSTACK_CODEX_MODEL`, `RSTACK_CLAUDE_MODEL`, `RSTACK_BACKEND`, `--model`, or `--claude-model`).
-  - **Researcher wing (`backlog`, `research`, `formalizer`) & blinded cross-family review:** read-only subagents or `spawn-codex.sh --role backlog|research|formalizer` (use a different model family from the builder for PR review). Fresh subagents by default unless reusing live local state/checkout.
-  - **Lander (`lander`):** coordinator or serialized `--role lander` worker (`RSTACK_LANDER_SLOTS=1`), the only actor permitted to write or merge to `main`.
-  - **Native `/swarm`:** only when the user explicitly invokes `/swarm`; never start or inspect a native swarm unprompted.
+  - **Builders (`executor`, `perf-demon`):** CLI workers via [scripts/spawn-codex.sh](./scripts/spawn-codex.sh) (`--backend auto` falls back Codex -> Claude on quota; override via `RSTACK_CODEX_MODEL`, `RSTACK_CLAUDE_MODEL`, `RSTACK_BACKEND`, `--model`, `--claude-model`).
+  - **Read-only (`backlog`, `research`, `formalizer`) & blinded review:** fresh read-only subagents or `spawn-codex.sh` (different model family from builder for PR review).
+  - **Push & merge:** optional `pr-pusher` handles push gating and review tracking without touching `main`; **Lander** (`--role lander`, `RSTACK_LANDER_SLOTS=1`) is the sole writer to `main`.
+  - **Native `/swarm`:** only when the user explicitly invokes `/swarm`.
 
 ## Writing the Reply
 
